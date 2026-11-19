@@ -1,5 +1,6 @@
 import type { HotkeyAction } from "../shared/bindings";
 import { markUnreadRpc } from "../shared/rpc";
+import { stepEffort, stepModel } from "./composer-actions";
 import type { ActiveContext } from "./context";
 import { debug, installOn, type Install } from "./hub";
 
@@ -11,6 +12,14 @@ export async function runAction(action: HotkeyAction, install: Install, ctx: Act
       return rename(install, ctx);
     case "markUnread":
       return markUnread(ctx);
+    case "modelPrev":
+      return stepModel(install, ctx, -1);
+    case "modelNext":
+      return stepModel(install, ctx, 1);
+    case "effortPrev":
+      return stepEffort(install, ctx, -1);
+    case "effortNext":
+      return stepEffort(install, ctx, 1);
     default:
       debug("not-implemented", { action });
   }
