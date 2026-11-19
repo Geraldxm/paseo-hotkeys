@@ -13,7 +13,7 @@ set -euo pipefail
 
 ROOT=/inspire/hdd/global_user/gexinmu-253108100065
 SSH_HOST=${SSH_HOST:-IMOPD}
-REMOTE_DIR=${REMOTE_DIR:-$ROOT/paseo-plugins/paseo-hotkeys}
+REMOTE_DIR=${REMOTE_DIR:-$ROOT/Scripts/paseo_plugins/paseo-hotkeys}
 TARGETS=${TARGETS:-"IMOPD:$ROOT/codex_env/paseo_mopd ILIUYANG:$ROOT/codex_env/paseo_liuyang"}
 PASEO=$ROOT/Scripts/.bin/paseo
 
@@ -32,10 +32,21 @@ rsync -a --delete --exclude .git "$stage/" "$SSH_HOST:$REMOTE_DIR/"
 for target in $TARGETS; do
   host=${target%%:*}
   home=${target#*:}
-  ssh "$host" "set -e
-    if $PASEO --home '$home' plugin ls paseo-hotkeys >/dev/null 2>&1; then
-      $PASEO --home '$home' plugin reload paseo-hotkeys
-    else
-      $PASEO --home '$home' plugin install '$REMOTE_DIR'
-    fi" | grep -E 'PLUGIN|paseo-hotkeys' | cut -c1-110 | sed "s/^/[$host] /"
+  ssh "$host" bash -s -- "$PASEO" "$home" "$REMOTE_DIR" <<'REMOTE' | grep -E 'PLUGIN|paseo-hotkeys' | cut -c1-110 | sed "s/^/[$host] /"
+set -e
+paseo=$1 home=$2 dir=$3
+current=$("$paseo" --home "$home" plugin ls paseo-hotkeys --json 2>/dev/null \
+  | python3 -c 'import json,sys
+try: print(json.load(sys.stdin)[0]["path"])
+except Exception: pass' || true)
+if [ "$current" = "$dir" ]; then
+  "$paseo" --home "$home" plugin reload paseo-hotkeys
+else
+  if [ -n "$current" ]; then
+    # Installed from another directory: move it. Settings of the old installation are dropped.
+    "$paseo" --home "$home" plugin remove paseo-hotkeys >/dev/null
+  fi
+  "$paseo" --home "$home" plugin install "$dir"
+fi
+REMOTE
 done
