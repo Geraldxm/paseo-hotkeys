@@ -1,5 +1,4 @@
 import { getPaseoClient } from "@getpaseo/plugin/client";
-import { FAVORITE_MODELS } from "../shared/bindings";
 import type { ActiveContext } from "./context";
 import { debug, type Install } from "./hub";
 
@@ -40,10 +39,8 @@ export async function stepModel(install: Install, ctx: ActiveContext, direction:
     return;
   }
   const models = await catalog(install, ctx, provider);
-  const configured = FAVORITE_MODELS[provider];
-  const order = configured?.length
-    ? configured.map((id) => findModel(models, id)?.id ?? id)
-    : models.map((model) => model.id);
+  // Same order as Paseo's model picker.
+  const order = models.map((model) => model.id);
   const current = findModel(models, composer.agent.model)?.id ?? composer.agent.model ?? "";
   const target = step(order, order.indexOf(current), direction);
   if (!target) {
