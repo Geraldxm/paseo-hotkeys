@@ -1,6 +1,7 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { DEFAULT_BINDINGS, type HotkeyAction } from "../shared/bindings";
-import { debugRpc, whoamiRpc } from "../shared/rpc";
+import type { HotkeyAction } from "../shared/bindings";
+import { bindingsWatch, debugRpc, whoamiRpc } from "../shared/rpc";
+import { effectiveBindings } from "../shared/settings";
 import { activeContext, type ActiveContext } from "./context";
 import { getWindow, isMac, type KeyEventLike } from "./dom";
 import { matchesCombo, parseCombo, type Combo } from "./keys";
@@ -10,6 +11,8 @@ export interface Install {
   client: PluginClientContext;
   /** Daemon this copy came from; null until whoami answers. */
   serverId: string | null;
+  /** Stored binding overrides on this copy's host, streamed by bindingsWatch. */
+  overrides: Record<string, string>;
   run(action: HotkeyAction, install: Install, ctx: ActiveContext): Promise<void>;
   attach(): () => void;
 }
@@ -18,13 +21,15 @@ interface Hub {
   installs: Set<Install>;
   active: Install | null;
   detach: (() => void) | null;
+  /** True while the settings screen records a combo; hotkeys stay silent. */
+  recording: boolean;
 }
 
 const HUB_KEY = "__paseoHotkeysHub__";
 
 function hub(): Hub {
   const scope = globalThis as unknown as Record<string, Hub | undefined>;
-  return (scope[HUB_KEY] ??= { installs: new Set(), active: null, detach: null });
+  return (scope[HUB_KEY] ??= { installs: new Set(), active: null, detach: null, recording: false });
 }
 
 /** The newest copy owns the single window listener, so a reload swaps in new code. */
@@ -45,7 +50,11 @@ export function registerInstall(install: Install): () => void {
       install.serverId = self.serverId;
     })
     .catch(() => {});
+  const stopWatch = install.client.subscribe(bindingsWatch, {}, (event) => {
+    install.overrides = event.bindings;
+  });
   return () => {
+    stopWatch();
     state.installs.delete(install);
     if (state.active === install) {
       const next = [...state.installs].pop() ?? null;
@@ -65,6 +74,16 @@ export function installOn(serverId: string | null): Install | null {
   return [...hub().installs].find((install) => install.serverId === serverId) ?? null;
 }
 
+export function setRecording(recording: boolean) {
+  hub().recording = recording;
+}
+
+/** Bindings the listener uses: the overrides stored on the host on screen, else on the newest copy. */
+export function currentBindings(serverId: string | null): Record<HotkeyAction, string> {
+  const install = pickInstall(serverId);
+  return effectiveBindings(install?.overrides ?? {});
+}
+
 export function debug(event: string, data?: Record<string, unknown>) {
   const install = hub().active;
   void install?.client.rpc(debugRpc, { event, data }).catch(() => {});
@@ -74,17 +93,22 @@ export function createKeyListener(): () => void {
   const win = getWindow();
   if (!win) return () => {};
   const mac = isMac();
-  const bindings = Object.entries(DEFAULT_BINDINGS)
-    .map(([action, spec]) => [action as HotkeyAction, parseCombo(spec, mac)] as const)
-    .filter((entry): entry is readonly [HotkeyAction, Combo] => entry[1] !== null);
+  const cache = new Map<string, Combo | null>();
+  const combo = (spec: string) => {
+    if (!cache.has(spec)) cache.set(spec, spec ? parseCombo(spec, mac) : null);
+    return cache.get(spec) ?? null;
+  };
 
   const onKeyDown = (event: KeyEventLike) => {
     // IME composition (Chinese/Japanese input) and auto-repeat never trigger an action.
-    if (event.isComposing || event.keyCode === 229 || event.repeat) return;
-    const hit = bindings.find(([, combo]) => matchesCombo(event, combo));
-    if (!hit) return;
-    const [action] = hit;
+    if (event.isComposing || event.keyCode === 229 || event.repeat || hub().recording) return;
     const ctx = activeContext();
+    const hit = Object.entries(currentBindings(ctx.serverId)).find(([, spec]) => {
+      const parsed = combo(spec);
+      return parsed !== null && matchesCombo(event, parsed);
+    });
+    if (!hit) return;
+    const action = hit[0] as HotkeyAction;
     const install = pickInstall(ctx.serverId);
     if (!install) return;
     event.preventDefault();

@@ -5,6 +5,8 @@ import type { ActiveContext } from "./context";
 import { debug, installOn, type Install } from "./hub";
 
 export const RENAME_SCREEN = "rename";
+export const HOST_SCREEN = "host";
+export const KEYS_SETTINGS = "keys";
 
 export async function runAction(action: HotkeyAction, install: Install, ctx: ActiveContext) {
   switch (action) {
@@ -20,6 +22,8 @@ export async function runAction(action: HotkeyAction, install: Install, ctx: Act
       return stepEffort(install, ctx, -1);
     case "effortNext":
       return stepEffort(install, ctx, 1);
+    case "switchHost":
+      return switchHost(install, ctx);
     default:
       debug("not-implemented", { action });
   }
@@ -50,4 +54,12 @@ async function markUnread(ctx: ActiveContext) {
   }
   await owner.client.rpc(markUnreadRpc, { workspaceId: ctx.workspaceId });
   debug("mark-unread-done", { workspaceId: ctx.workspaceId });
+}
+
+/** Plugins cannot change the app's host directly; a plugin screen with navigation opens a workspace on the target host. */
+function switchHost(install: Install, ctx: ActiveContext) {
+  const params: Record<string, string> = {};
+  if (ctx.serverId) params.serverId = ctx.serverId;
+  if (ctx.workspaceId) params.workspaceId = ctx.workspaceId;
+  install.client.openScreen({ screenId: HOST_SCREEN, params });
 }

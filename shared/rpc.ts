@@ -1,4 +1,4 @@
-import { defineRpc } from "@getpaseo/plugin";
+import { defineRpc, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
 /** Which daemon this installation runs on, so the client can route per host. */
@@ -19,4 +19,11 @@ export const markUnreadRpc = defineRpc({
   name: "hotkeys.mark-unread",
   input: z.object({ workspaceId: z.string() }),
   output: z.object({ ok: z.boolean() }),
+});
+
+/** Streams the stored binding overrides: once on subscribe, then after every save. */
+export const bindingsWatch = defineSubscription({
+  name: "hotkeys.bindings.watch",
+  input: z.object({}),
+  event: z.object({ bindings: z.record(z.string(), z.string()) }),
 });
