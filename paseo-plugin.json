@@ -1,0 +1,9 @@
+{
+  "id": "paseo-hotkeys",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.16.0"
+  },
+  "name": "Hotkeys",
+  "description": "Extra keyboard shortcuts: rename workspace, mark unread, cycle model/effort, switch host."
+}
