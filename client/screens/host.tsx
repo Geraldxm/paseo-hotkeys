@@ -2,6 +2,7 @@ import { getPaseoClient, useHosts, type PluginScreenProps } from "@getpaseo/plug
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { getWindow, type KeyEventLike } from "../dom";
+import { openNewWorkspaceOn } from "../new-workspace";
 
 type Hosts = ReturnType<typeof useHosts>;
 
@@ -26,9 +27,9 @@ export function HostScreen({ theme, params, navigation }: PluginScreenProps) {
     if (fromServer && fromWorkspace) navigation?.openWorkspace({ workspaceId: fromWorkspace, serverId: fromServer });
   };
 
+  /** Picking a host means "start a new conversation there": land on one of its workspaces, then Cmd+N. */
   const choose = async (host: Hosts[number]) => {
     if (busy) return;
-    if (host.serverId === fromServer) return back();
     if (host.status !== "online") {
       setError(`${host.label} 当前 ${host.status}, 连上后再切`);
       return;
@@ -36,9 +37,11 @@ export function HostScreen({ theme, params, navigation }: PluginScreenProps) {
     setBusy(host.serverId);
     setError(null);
     try {
-      const workspaceId = await latestWorkspace(host.serverId);
-      if (!workspaceId) throw new Error(`${host.label} 上没有可打开的 workspace`);
+      const workspaceId =
+        host.serverId === fromServer && fromWorkspace ? fromWorkspace : await latestWorkspace(host.serverId);
+      if (!workspaceId) throw new Error(`${host.label} 上还没有 workspace, 先在侧边栏为它打开一个项目`);
       navigation?.openWorkspace({ workspaceId, serverId: host.serverId });
+      await openNewWorkspaceOn(host.serverId, workspaceId);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(null);
@@ -97,7 +100,7 @@ export function HostScreen({ theme, params, navigation }: PluginScreenProps) {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.hint}>1–9 直接选 · ↑↓ 移动 · Enter 打开该 host 最近活动的 workspace · Esc 返回</Text>
+      <Text style={styles.hint}>1–9 直接选 · ↑↓ 移动 · Enter 在该 host 上新建对话 (沿用它最近活动的项目) · Esc 返回</Text>
       {hosts.map((host, i) => (
         <Pressable
           key={host.serverId}

@@ -1,6 +1,7 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { markUnreadRpc } from "./shared/rpc";
 import { HOST_SCREEN, KEYS_SETTINGS, RENAME_SCREEN, runAction } from "./client/actions";
+import { ComposerProbe } from "./client/composer-registry";
 import { createKeyListener, registerInstall, type Install } from "./client/hub";
 import { HostScreen } from "./client/screens/host";
 import { KeysSettings } from "./client/screens/keys-settings";
@@ -12,6 +13,9 @@ export default function contribute(client: PluginClientContext) {
   removers.push(client.addScreen({ id: RENAME_SCREEN, title: "重命名 workspace", Component: RenameScreen }));
   removers.push(client.addScreen({ id: HOST_SCREEN, title: "切换 host", Component: HostScreen }));
   removers.push(client.addSettingsScreen({ id: KEYS_SETTINGS, title: "快捷键", icon: "Keyboard", Component: KeysSettings }));
+
+  // Invisible item inside every composer, so hotkeys also reach drafts and the New workspace screen.
+  removers.push(client.addComposerItem({ id: "hotkeys-probe", Component: ComposerProbe }));
 
   // Command Center entries: work on every platform, including phones without a key listener.
   removers.push(
