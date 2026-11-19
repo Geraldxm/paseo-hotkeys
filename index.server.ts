@@ -5,6 +5,7 @@ import { keySettings } from "./shared/settings";
 
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(keySettings);
+  console.log(`[hotkeys] server up, PASEO_HOME=${process.env.PASEO_HOME ?? "(unset, using ~/.paseo)"}`);
 
   server.handle(whoamiRpc, async (_input, { paseo }) => {
     const { self } = await paseo.hosts.list();
