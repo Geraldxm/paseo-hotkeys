@@ -15,6 +15,7 @@ const LABELS: Record<HotkeyAction, string> = {
   effortNext: "effort 升一档",
   modelPrev: "上一个模型",
   modelNext: "下一个模型",
+  openModelPicker: "打开模型选择器",
   switchHost: "切换 host",
 };
 const ORDER = Object.keys(DEFAULT_BINDINGS) as HotkeyAction[];

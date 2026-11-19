@@ -6,6 +6,7 @@ export type HotkeyAction =
   | "modelNext"
   | "effortPrev"
   | "effortNext"
+  | "openModelPicker"
   | "switchHost";
 
 /**
@@ -26,5 +27,7 @@ export const DEFAULT_BINDINGS: Record<HotkeyAction, string> = {
   effortNext: "Mod+Alt+Period",
   modelPrev: "Mod+Alt+Shift+Comma",
   modelNext: "Mod+Alt+Shift+Period",
+  // Literal Control on every platform, as requested; on macOS no Paseo shortcut uses Ctrl+Shift+M.
+  openModelPicker: "Ctrl+Shift+KeyM",
   switchHost: "Mod+Alt+KeyJ",
 };

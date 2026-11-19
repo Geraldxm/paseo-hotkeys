@@ -82,6 +82,37 @@ export function visibleComposer(): { composer: PluginComposer; hostId: string } 
   return { composer: candidates[0].composer, hostId: candidates[0].hostId };
 }
 
+interface QueryableNode extends DomNode {
+  querySelectorAll?(selector: string): ArrayLike<QueryableNode>;
+  click?(): void;
+}
+
+/**
+ * The element matching `selector` inside the composer on screen: walk up from that composer's probe
+ * until an ancestor contains a match. Falls back to any on-screen match nearest the focus.
+ */
+export function findInVisibleComposer(selector: string): QueryableNode | null {
+  const candidates = [...registry()].filter((entry) => onScreen(entry.node as DomNode | null));
+  candidates.sort(
+    (a, b) =>
+      distanceToFocus(a.node as DomNode | null) - distanceToFocus(b.node as DomNode | null) ||
+      b.mountedAt - a.mountedAt,
+  );
+  for (const entry of candidates) {
+    let current = entry.node as QueryableNode | null;
+    for (let depth = 0; current && depth < 15; depth += 1) {
+      const matches = current.querySelectorAll?.(selector);
+      const visible = matches ? Array.from(matches).filter((node) => onScreen(node)) : [];
+      if (visible.length > 0) return visible[0];
+      current = (current.parentElement as QueryableNode | null) ?? null;
+    }
+  }
+  const doc = (globalThis as unknown as { document?: QueryableNode }).document;
+  const all = doc?.querySelectorAll ? Array.from(doc.querySelectorAll(selector)).filter((node) => onScreen(node)) : [];
+  all.sort((a, b) => distanceToFocus(a) - distanceToFocus(b));
+  return all[0] ?? null;
+}
+
 export function registeredComposerCount(): number {
   return registry().size;
 }

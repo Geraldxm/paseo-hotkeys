@@ -1,6 +1,7 @@
 import type { HotkeyAction } from "../shared/bindings";
 import { markUnreadRpc } from "../shared/rpc";
 import { stepEffort, stepModel } from "./composer-actions";
+import { findInVisibleComposer } from "./composer-registry";
 import type { ActiveContext } from "./context";
 import { debug, installOn, type Install } from "./hub";
 
@@ -22,6 +23,8 @@ export async function runAction(action: HotkeyAction, install: Install, ctx: Act
       return stepEffort(install, ctx, -1);
     case "effortNext":
       return stepEffort(install, ctx, 1);
+    case "openModelPicker":
+      return openModelPicker();
     case "switchHost":
       return switchHost(install, ctx);
     default:
@@ -62,4 +65,15 @@ function switchHost(install: Install, ctx: ActiveContext) {
   if (ctx.serverId) params.serverId = ctx.serverId;
   if (ctx.workspaceId) params.workspaceId = ctx.workspaceId;
   install.client.openScreen({ screenId: HOST_SCREEN, params });
+}
+
+/** Paseo's own picker is not in the plugin API; press its trigger (testID combined-model-selector). */
+function openModelPicker() {
+  const trigger = findInVisibleComposer('[data-testid="combined-model-selector"]');
+  if (!trigger?.click) {
+    debug("model-picker-skipped", { reason: "no model selector on screen" });
+    return;
+  }
+  trigger.click();
+  debug("model-picker", {});
 }
