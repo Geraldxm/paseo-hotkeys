@@ -24,7 +24,7 @@ Push the commit, then on the Mac:
 ```bash
 cd ~/Code/QZ_BASIC_TOOLS
 paseo_plugins/deploy.sh bump paseo-hotkeys main   # pin the pushed commit in plugins.lock.json, then commit QZ_BASIC_TOOLS
-paseo_plugins/deploy.sh install paseo-hotkeys     # build on ICPUNET into Scripts/paseo_plugins/paseo-hotkeys@<commit12>
+paseo_plugins/deploy.sh install paseo-hotkeys     # build on the shared machine into Scripts/paseo_plugins/paseo-hotkeys@<commit12>
 ```
 
 The runtime dependency (`@getpaseo/client`) is installed by the manifest's `build` step
