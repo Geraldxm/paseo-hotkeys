@@ -18,16 +18,16 @@ The local daemon reads this working tree in place.
 
 ## Deploy to the QZ daemons
 
-The shared machines get a pinned, built copy through QZ_BASIC_TOOLS, not by copying this tree.
-Push the commit, then on the Mac:
+The shared machines pin and build this plugin themselves through QZ_BASIC_TOOLS
+(`paseo/plugins.lock.json`); nothing is copied from this tree. Push the commit, then:
 
 ```bash
 cd ~/Code/QZ_BASIC_TOOLS
-paseo_plugins/deploy.sh bump paseo-hotkeys main   # pin the pushed commit in plugins.lock.json, then commit QZ_BASIC_TOOLS
-paseo_plugins/deploy.sh install paseo-hotkeys     # build on the shared machine into Scripts/paseo_plugins/paseo-hotkeys@<commit12>
+paseo/plugins.sh bump paseo-hotkeys main   # pin the pushed commit; commit, push and deploy QZ_BASIC_TOOLS
+paseo/plugins.sh sync paseo-hotkeys        # the target fetches, builds and registers paseo-hotkeys@<commit12>
 ```
 
-The runtime dependency (`@getpaseo/client`) is installed by the manifest's `build` step
-(`npm ci --omit=dev`), the same step Paseo runs for a git install. Running daemons switch to the new
-version on their next restart (`paseo_update <project>`). Details: `paseo_plugins/README.md` in
-QZ_BASIC_TOOLS.
+On a target you can run `qz_paseo_plugin sync` directly instead. The runtime dependency
+(`@getpaseo/client`) is installed by the manifest's `build` step (`npm ci --omit=dev`), the same step
+Paseo runs for a git install. Running daemons switch to the new version on their next restart
+(`paseo_update <project>`). Details: `paseo/README.md` in QZ_BASIC_TOOLS.
