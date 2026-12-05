@@ -5,5 +5,12 @@
     "paseo": ">=0.16.0"
   },
   "name": "Hotkeys",
-  "description": "Extra keyboard shortcuts: rename workspace, mark unread, cycle model/effort, switch host."
+  "description": "Extra keyboard shortcuts: rename workspace, mark unread, cycle model/effort, switch host.",
+  "build": [
+    [
+      "npm",
+      "ci",
+      "--omit=dev"
+    ]
+  ]
 }
