@@ -18,27 +18,16 @@ The local daemon reads this working tree in place.
 
 ## Deploy to the QZ daemons
 
-IMOPD (`codex_env/paseo_mopd`) and ILIUYANG (`codex_env/paseo_liuyang`) share one copy on the
-shared disk. Those machines have no node/npm on PATH, so `node_modules` there was installed once
-from this machine (`npm ci --omit=dev`, then copied). Code updates skip it:
+The shared machines get a pinned, built copy through QZ_BASIC_TOOLS, not by copying this tree.
+Push the commit, then on the Mac:
 
 ```bash
-B=/inspire/hdd/global_user/gexinmu-253108100065
-
-# 1. Sync code. --delete leaves the excluded remote node_modules alone.
-rsync -a --delete --exclude .git --exclude node_modules ./ IMOPD:$B/Scripts/paseo_plugins/paseo-hotkeys/
-
-# 2. Reload on both daemons.
-ssh IMOPD    "$B/Scripts/.bin/paseo --home $B/codex_env/paseo_mopd    plugin reload paseo-hotkeys"
-ssh ILIUYANG "$B/Scripts/.bin/paseo --home $B/codex_env/paseo_liuyang plugin reload paseo-hotkeys"
+cd ~/Code/QZ_BASIC_TOOLS
+paseo_plugins/deploy.sh bump paseo-hotkeys main   # pin the pushed commit in plugins.lock.json, then commit QZ_BASIC_TOOLS
+paseo_plugins/deploy.sh install paseo-hotkeys     # build on ICPUNET into Scripts/paseo_plugins/paseo-hotkeys@<commit12>
 ```
 
-When dependencies change, refresh the remote `node_modules` from a production-only install:
-
-```bash
-tmp=$(mktemp -d) && git archive HEAD | tar -x -C "$tmp" && (cd "$tmp" && npm ci --omit=dev --ignore-scripts)
-rsync -a --delete "$tmp/node_modules/" IMOPD:$B/Scripts/paseo_plugins/paseo-hotkeys/node_modules/ && rm -rf "$tmp"
-```
-
-First install on a new daemon: enable plugins (`paseo --home <home> daemon config set pluginsEnabled true`
-then `daemon reload`), then `paseo --home <home> plugin install $B/Scripts/paseo_plugins/paseo-hotkeys`.
+The runtime dependency (`@getpaseo/client`) is installed by the manifest's `build` step
+(`npm ci --omit=dev`), the same step Paseo runs for a git install. Running daemons switch to the new
+version on their next restart (`paseo_update <project>`). Details: `paseo_plugins/README.md` in
+QZ_BASIC_TOOLS.
